@@ -1,23 +1,29 @@
-const motion = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
-const hero = document.querySelector(".hero-figure");
-const instrument = hero.querySelector(".hero-instrument");
+const stage = document.querySelector("[data-synth-viewer]");
 
-hero.addEventListener("pointermove", (event) => {
-  if (!motion.matches) return;
-  const bounds = hero.getBoundingClientRect();
-  const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-  const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-  instrument.style.setProperty("--x", `${-y * 9}deg`);
-  instrument.style.setProperty("--y", `${x * 12}deg`);
-});
-
-function resetInstrument() {
-  instrument.style.removeProperty("--x");
-  instrument.style.removeProperty("--y");
+async function startViewer() {
+  try {
+    const [{ mountSynthViewer }, { createSynthAssets }] = await Promise.all([
+      import("./model/viewer.js"),
+      import("./model/assets.js")
+    ]);
+    mountSynthViewer(stage, createSynthAssets(stage));
+  } catch (error) {
+    stage.dataset.synthState = "unavailable";
+    console.warn("WARP 3D viewer unavailable", error);
+  }
 }
 
-hero.addEventListener("pointerleave", resetInstrument);
-motion.addEventListener("change", resetInstrument);
+if ("IntersectionObserver" in window) {
+  const modelVisibility = new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    startViewer();
+  }, { rootMargin: "160px" });
+  modelVisibility.observe(stage);
+} else {
+  startViewer();
+}
+
 
 const gallery = document.querySelector("[data-gallery]");
 const tablist = gallery.querySelector('[role="tablist"]');
@@ -77,7 +83,7 @@ if (typeof lightbox.showModal === "function") {
 }
 
 if ("IntersectionObserver" in window) {
-  const links = Array.from(document.querySelectorAll(".nav nav a"));
+  const links = Array.from(document.querySelectorAll(".site-header nav a"));
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       const link = links.find(item => item.hash.slice(1) === entry.target.id);

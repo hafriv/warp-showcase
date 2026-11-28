@@ -3,157 +3,132 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101113">
-  <meta name="description" content="WARP - студенческий проект Hailfire audio. Программный синтезатор, его интерфейс и примеры звука.">
-  <meta property="og:title" content="WARP | Hailfire audio">
-  <meta property="og:description" content="Студенческий проект о синтезе и обработке звука.">
+  <meta name="theme-color" content="#0e1012">
+  <meta name="description" content="WARP - программный синтезатор Hailfire audio. Интерактивная модель, интерфейс и звуковые примеры.">
+  <meta property="og:title" content="WARP">
+  <meta property="og:description" content="Синтезатор Hailfire audio">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://hafriv.github.io/warp-showcase/media/studio.webp">
-  <title>WARP | Hailfire audio</title>
+  <title>WARP</title>
   <link rel="icon" href="./media/mark.png" type="image/png">
   <link rel="preload" href="./media/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
+  </script>
   <script src="./app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">К содержанию</a>
   <header class="site-header">
-    <div class="wrap nav">
-      <a class="brand" href="#top" aria-label="Hailfire audio, на главную">
-        <img src="./media/mark.png" width="30" height="30" alt="">
-        <span>Hailfire <span class="brand-secondary">audio</span></span>
-      </a>
-      <nav aria-label="Разделы проекта">
-        <a href="#instrument">Инструмент</a>
-        <a href="#interface">Интерфейс</a>
-        <a href="#sound">Звук</a>
-      </nav>
-    </div>
+    <nav class="wrap" aria-label="Разделы проекта">
+      <a href="#instrument">Синтез</a>
+      <a href="#interface">Интерфейс</a>
+      <a href="#sound">Звук</a>
+    </nav>
   </header>
 
   <main id="main">
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="wrap hero-layout">
         <div class="hero-copy">
-          <p class="kicker"><span></span> Студенческий проект</p>
           <h1 id="hero-title"><img src="./media/wordmark.png" width="996" height="272" alt="WARP"></h1>
           <p class="hero-subtitle">Программный синтезатор</p>
-          <p class="hero-description">Я сделал WARP для саунд-дизайна и электронной музыки. В нем можно собрать звук с нуля, задать ему движение и сразу обработать эффектами.</p>
           <a class="button button-primary" href="#sound">Послушать демо</a>
         </div>
-        <figure class="hero-figure">
-          <div class="hero-instrument">
-            <img src="./media/instrument.webp" width="1456" height="646" fetchpriority="high" alt="3D-модель WARP в графитовом корпусе с клавиатурой">
+        <figure class="hero-figure" data-synth-demo>
+          <div class="synth-stage" data-synth-viewer data-synth-active-skin="graphite"
+               data-synth-graphite="./media/synth.webp" data-synth-label="Интерактивная модель WARP">
+            <div class="synth-fallback">
+              <img src="./media/instrument.webp" width="1456" height="646" fetchpriority="high" alt="WARP в графитовом корпусе с клавиатурой">
+            </div>
           </div>
-          <figcaption>3D-модель WARP</figcaption>
+          <button type="button" class="view-reset" data-synth-reset hidden>Сбросить ракурс</button>
         </figure>
-      </div>
-      <div class="wrap format-line">
-        <span>Windows x64</span><span>VST3 и отдельное приложение</span>
       </div>
     </section>
 
-    <section class="paper" id="instrument" aria-labelledby="instrument-title">
-      <div class="wrap instrument-layout">
-        <div class="instrument-story reveal">
-          <h2 id="instrument-title">Как собирается звук</h2>
-          <p>Можно начать с волновой таблицы, загрузить сэмпл или собрать тембр из гармоник. Дальше звук проходит через фильтры и эффекты.</p>
-          <div class="detail-image">
-            <img src="./media/detail.webp" width="1472" height="1104" alt="Панель 3D-модели WARP крупным планом" loading="lazy">
-          </div>
-        </div>
-        <dl class="signal-list reveal">
+    <section class="section instrument-section" id="instrument" aria-labelledby="instrument-title">
+      <div class="wrap reveal">
+        <h2 id="instrument-title">Синтез</h2>
+        <dl class="signal-list">
           <div>
-            <dt><span class="signal-index" aria-hidden="true">1</span> Источники</dt>
-            <dd>Три осциллятора, саб и шум. Сэмплер умеет делить запись на короткие фрагменты для гранулярного синтеза.</dd>
+            <dt>Осцилляторы</dt>
+            <dd>Волновые таблицы, гранулярный сэмплер и аддитивный синтез.</dd>
           </div>
           <div>
-            <dt><span class="signal-index" aria-hidden="true">2</span> Фильтры и модуляция</dt>
-            <dd>Два фильтра меняют тембр. Огибающие, LFO и секвенсор позволяют менять параметры во времени.</dd>
+            <dt>Модуляция</dt>
+            <dd>Огибающие, LFO и секвенсор управляют параметрами звука.</dd>
           </div>
           <div>
-            <dt><span class="signal-index" aria-hidden="true">3</span> Эффекты</dt>
-            <dd>Модули можно менять местами в стойке. Эту же стойку можно поставить на другую дорожку как отдельный плагин Warp FX.</dd>
+            <dt>Эффекты</dt>
+            <dd>Модули можно менять местами. Стойка доступна отдельно как Warp FX.</dd>
           </div>
         </dl>
       </div>
     </section>
 
-    <section class="section" id="interface" aria-labelledby="interface-title">
-      <div class="wrap">
-        <div class="split-heading reveal">
-          <h2 id="interface-title">Интерфейс WARP</h2>
-          <p>Настройка звука, маршруты модуляции и управление пресетом на трех экранах.</p>
-        </div>
-        <div class="gallery reveal" data-gallery>
+    <section class="section interface-section" id="interface" aria-labelledby="interface-title">
+      <div class="wrap gallery reveal" data-gallery>
+        <div class="section-heading">
+          <h2 id="interface-title">Интерфейс</h2>
           <div class="tabs" role="tablist" aria-label="Экраны WARP" hidden>
             <button type="button" role="tab" id="tab-synth" aria-controls="panel-synth" aria-selected="true">Синтез</button>
             <button type="button" role="tab" id="tab-modulation" aria-controls="panel-modulation" aria-selected="false" tabindex="-1">Модуляция</button>
             <button type="button" role="tab" id="tab-performance" aria-controls="panel-performance" aria-selected="false" tabindex="-1">Исполнение</button>
           </div>
-          <div class="gallery-panels">
-            <figure id="panel-synth">
-              <a class="screen" href="./media/synth.webp" aria-label="Увеличить экран синтеза">
-                <img src="./media/synth.webp" width="1360" height="878" alt="Осцилляторы, фильтры и редакторы модуляции в WARP" loading="lazy">
-              </a>
-              <figcaption>На главном экране я настраиваю осцилляторы, фильтры и огибающие.</figcaption>
-            </figure>
-            <figure id="panel-modulation">
-              <a class="screen" href="./media/modulation.webp" aria-label="Увеличить карту модуляции">
-                <img src="./media/modulation.webp" width="1360" height="878" alt="Цветные линии показывают связи между модуляторами и регуляторами" loading="lazy">
-              </a>
-              <figcaption>Карта модуляции показывает, какой источник управляет каким параметром.</figcaption>
-            </figure>
-            <figure id="panel-performance">
-              <a class="screen" href="./media/performance.webp" aria-label="Увеличить экран исполнения">
-                <img src="./media/performance.webp" width="1360" height="878" alt="Экран исполнения с макросами и клавиатурой WARP" loading="lazy">
-              </a>
-              <figcaption>На странице исполнения есть клавиатура и макросы для быстрого изменения пресета.</figcaption>
-            </figure>
-          </div>
+        </div>
+        <div class="gallery-panels">
+          <figure id="panel-synth">
+            <a class="screen" href="./media/synth.webp" aria-label="Увеличить экран синтеза">
+              <img src="./media/synth.webp" width="1360" height="878" alt="Осцилляторы, фильтры и редакторы модуляции в WARP" loading="lazy">
+            </a>
+          </figure>
+          <figure id="panel-modulation">
+            <a class="screen" href="./media/modulation.webp" aria-label="Увеличить карту модуляции">
+              <img src="./media/modulation.webp" width="1360" height="878" alt="Цветные линии показывают связи между модуляторами и регуляторами" loading="lazy">
+            </a>
+          </figure>
+          <figure id="panel-performance">
+            <a class="screen" href="./media/performance.webp" aria-label="Увеличить экран исполнения">
+              <img src="./media/performance.webp" width="1360" height="878" alt="Экран исполнения с макросами и клавиатурой WARP" loading="lazy">
+            </a>
+          </figure>
         </div>
       </div>
     </section>
 
     <section class="section sound-section" id="sound" aria-labelledby="sound-title">
-      <div class="wrap">
-        <div class="split-heading reveal">
-          <h2 id="sound-title">Как звучит WARP</h2>
-          <p>Три записи пресетов из синтезатора.</p>
-        </div>
-        <div class="tracks reveal">
+      <div class="wrap reveal">
+        <h2 id="sound-title">Звук</h2>
+        <div class="tracks">
           <article class="track" data-track="reese">
-            <div><h3>Classic Reese</h3><p>Плотный бас</p></div>
+            <h3>Classic Reese</h3>
             <audio controls preload="none" src="./media/reese.wav" aria-label="Classic Reese"></audio>
           </article>
           <article class="track" data-track="pad">
-            <div><h3>Ambient Evolving Pad</h3><p>Мягкий меняющийся пэд</p></div>
+            <h3>Ambient Evolving Pad</h3>
             <audio controls preload="none" src="./media/pad.wav" aria-label="Ambient Evolving Pad"></audio>
           </article>
           <article class="track" data-track="bell">
-            <div><h3>FM Bell</h3><p>Металлический колокольчик</p></div>
+            <h3>FM Bell</h3>
             <audio controls preload="none" src="./media/bell.wav" aria-label="FM Bell"></audio>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="paper project-section" aria-labelledby="project-title">
+    <section class="section project-section" aria-labelledby="project-title">
       <div class="wrap project-layout reveal">
-        <div>
-          <h2 id="project-title">Что я сделал</h2>
-          <p>Для самого плагина я использовал C++ и JUCE. Отдельно разработал сайт Hailfire на Laravel и разместил его на Raspberry Pi.</p>
-          <p>На сайте Hailfire есть описание продукта, демоверсия для Windows и личный кабинет.</p>
-        </div>
-        <img src="./media/studio.webp" width="1472" height="910" alt="Графитовая 3D-модель WARP в студии" loading="lazy">
+        <h2 id="project-title">Разработка</h2>
+        <p>Плагин я написал на C++ и JUCE. Для сайта Hailfire использовал Laravel и развернул его на Raspberry Pi.</p>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="wrap footer-layout">
-      <span>Hailfire audio / WARP</span>
-      <a href="https://github.com/hafriv/warp-showcase">Исходники страницы на GitHub</a>
+      <a href="https://github.com/hafriv/warp-showcase">Исходники на GitHub</a>
       <a href="#top">К началу</a>
     </div>
   </footer>
