@@ -52,10 +52,10 @@ img { display: block; max-width: 100%; height: auto; }
 .hero-layout {
   min-height: min(51rem, calc(100svh - var(--header)));
   display: grid;
-  grid-template-columns: minmax(0, .73fr) minmax(0, 1.27fr);
+  grid-template-columns: minmax(0, .74fr) minmax(0, 1.26fr);
   align-items: center;
-  gap: 0;
-  padding-block: 1.2rem 3rem;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  padding-block: 1.2rem 3.25rem;
 }
 .hero-copy { position: relative; z-index: 1; justify-self: start; }
 .hero h1 img { width: min(100%, 29rem); }
@@ -65,7 +65,7 @@ img { display: block; max-width: 100%; height: auto; }
 .button-primary { margin-top: 2rem; background: var(--white); color: var(--night); }
 .button-primary:hover { background: var(--orange); }
 .button-primary:focus-visible { outline-color: var(--white); }
-.hero-figure { position: relative; width: calc(100% + var(--gutter)); min-width: 0; margin-inline-start: calc(-.5 * var(--gutter)); }
+.hero-figure { position: relative; width: 100%; min-width: 0; }
 .synth-stage {
   position: relative;
   aspect-ratio: 1.48;
@@ -75,12 +75,13 @@ img { display: block; max-width: 100%; height: auto; }
 .synth-stage canvas, .synth-fallback { position: absolute; inset: 0; width: 100%; height: 100%; }
 .synth-stage canvas { display: block; opacity: 0; pointer-events: none; cursor: grab; transition: opacity .3s ease; }
 .synth-stage canvas:active { cursor: grabbing; }
-.synth-stage canvas:focus-visible { outline-offset: -3px; }
+.synth-stage canvas:focus-visible { outline-color: var(--muted); outline-offset: -3px; }
+.synth-stage canvas[data-pointer-focus]:focus { outline: none; }
 .synth-fallback { display: grid; place-items: center; transition: opacity .25s ease, visibility 0s .25s; }
 .synth-fallback img { width: 91%; }
 .synth-stage.is-ready canvas { opacity: 1; pointer-events: auto; }
 .synth-stage.is-ready .synth-fallback { opacity: 0; visibility: hidden; pointer-events: none; }
-.view-reset { position: absolute; z-index: 1; right: clamp(.5rem, 3vw, 3rem); bottom: 1rem; min-height: 2.75rem; padding: 0 .65rem; border: 0; background: var(--night); color: var(--muted); font-size: .88rem; }
+.view-reset { position: absolute; z-index: 1; inset: 100% 0 auto auto; min-height: 2.75rem; padding: 0 .65rem; border: 0; background: transparent; color: var(--muted); font-size: .88rem; }
 .view-reset:hover { color: var(--white); }
 
 .section { padding-block: clamp(3.6rem, 8.2vw, 8rem); }
@@ -139,20 +140,21 @@ img { display: block; max-width: 100%; height: auto; }
     .reveal { animation: surface-in linear both; animation-timeline: view(); animation-range: entry 0% entry 22%; }
   }
 }
-@media (max-width: 780px) {
-  .hero-layout { min-height: auto; padding-block: 2.5rem 2.5rem; }
-  .hero h1 img { max-width: 21rem; }
+@media (max-width: 900px) {
+  .site-header nav { justify-content: center; }
+  .hero-layout { min-height: auto; grid-template-columns: minmax(0, 1fr); justify-items: center; padding-block: 2.5rem 3.25rem; gap: 1.2rem; }
+  .hero-copy { justify-self: center; text-align: center; }
+  .hero h1 img { width: min(74vw, 22rem); margin-inline: auto; }
+  .hero-subtitle { font-size: clamp(1.25rem, 4vw, 2rem); }
+  .hero-figure { max-width: 39rem; }
   .button-primary { margin-top: 1.45rem; }
 }
 @media (max-width: 620px) {
   :root { --header: 3.65rem; }
-  .site-header nav { justify-content: center; }
-  .hero-layout, .signal-list, .track, .project-layout { grid-template-columns: minmax(0, 1fr); }
-  .hero-layout { padding-block: 2.45rem .6rem; gap: .2rem; }
+  .hero-layout { padding-top: 1.75rem; gap: .75rem; }
   .hero h1 img { width: min(74vw, 19rem); }
-  .hero-figure { width: calc(100% + var(--gutter)); margin-inline-start: calc(-.5 * var(--gutter)); }
-  .synth-stage { aspect-ratio: 1.25; }
-  .view-reset { right: .65rem; bottom: .25rem; }
+  .synth-stage { aspect-ratio: 1.18; }
+  .signal-list, .track, .project-layout { grid-template-columns: minmax(0, 1fr); }
   .signal-list { gap: 1.45rem; }
   .section-heading { flex-direction: column; align-items: flex-start; gap: .85rem; }
   .tabs { gap: .25rem 1rem; }

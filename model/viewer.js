@@ -10,7 +10,9 @@ const focalPoint = new THREE.Vector3(2.85, 0.61, -1.10);
 const rearFocalPoint = new THREE.Vector3(0.2, 0.22, -4.27);
 const lowViewStart = THREE.MathUtils.degToRad(72);
 const tabletopHeight = -0.396;
-const minimumTableClearance = 0.28;
+const framingInset = 0.85;
+const closestFramingInset = 0.96;
+const maximumZoom = 2.45;
 const viewStorageKey = 'warp-showcase-view-v1';
 
 function readView() {
@@ -220,10 +222,15 @@ export function mountSynthViewer(container, assets) {
     const cameraPass = lite ? null : makeCameraPass(renderer, camera);
     const cameraForward = new THREE.Vector3();
     const focusOffset = new THREE.Vector3();
+    const viewDirection = new THREE.Vector3();
+    const viewRight = new THREE.Vector3();
+    const viewUp = new THREE.Vector3();
+    const cornerOffset = new THREE.Vector3();
     const controls = new OrbitControls(camera, canvas);
     controls.target.copy(homeTarget);
     controls.enablePan = false;
     controls.minPolarAngle = 0.22;
+    controls.maxPolarAngle = Math.PI / 2;
     controls.rotateSpeed = 0.70;
     controls.zoomSpeed = 0.78;
     controls.update();
@@ -241,6 +248,7 @@ export function mountSynthViewer(container, assets) {
     let lowViewWeight = 0;
     let wood;
     let model;
+    let modelCorners = [];
     let preparing = false;
     let prepared = false;
     let renderedSkin;
@@ -271,6 +279,13 @@ export function mountSynthViewer(container, assets) {
             model = replacement;
             renderedSkin = skin;
             scene.add(model);
+            const { min, max } = new THREE.Box3().setFromObject(model);
+            modelCorners = [];
+            for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+                modelCorners.push(new THREE.Vector3(x, y, z));
+            }
+            frameView(viewZoom());
+            controls.update();
             renderer.shadowMap.needsUpdate = true;
             performance.measure('warp:geometry', 'warp:geometry-start');
             if (!prepared && !preparing && renderer.extensions.has('KHR_parallel_shader_compile')) {
@@ -313,7 +328,7 @@ export function mountSynthViewer(container, assets) {
             reveal();
             return;
         }
-        const closeUp = !moving && camera.position.distanceTo(controls.target) < fitDistance * 0.89;
+        const closeUp = !moving && viewZoom() < 0.94;
         camera.getWorldDirection(cameraForward);
         const rearFocus = camera.position.z < rearFocalPoint.z ? lowViewWeight : 0;
         const focus = focusOffset.copy(focalPoint).lerp(rearFocalPoint, rearFocus).sub(camera.position).dot(cameraForward);
@@ -334,40 +349,79 @@ export function mountSynthViewer(container, assets) {
         performance.mark('warp:3d-ready');
         showCanvas(true);
         setState('ready');
-        if (reset) reset.hidden = camera.position.distanceToSquared(homeDirection.clone().multiplyScalar(fitDistance).add(homeTarget)) < 0.0001;
+        syncResetButton();
     }
 
     function draw() {
         if (!frame) frame = requestAnimationFrame(render);
     }
 
+    function viewZoom() {
+        return camera.position.distanceTo(controls.target) / fitDistance;
+    }
+
+    function frameView(zoom) {
+        viewDirection.copy(camera.position).sub(controls.target).normalize();
+        const polarAngle = Math.acos(THREE.MathUtils.clamp(viewDirection.y, -1, 1));
+        lowViewWeight = THREE.MathUtils.smoothstep(polarAngle, lowViewStart, controls.maxPolarAngle);
+        controls.target.y = THREE.MathUtils.lerp(homeTarget.y, -0.25, lowViewWeight);
+
+        let closestDistance = 0;
+        if (modelCorners.length) {
+            // Find the viewing distances that fit every corner, including the corner nearest the camera.
+            viewRight.crossVectors(camera.up, viewDirection).normalize();
+            viewUp.crossVectors(viewDirection, viewRight);
+            const vertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+            const horizontal = vertical * camera.aspect;
+            fitDistance = 0;
+            for (const corner of modelCorners) {
+                cornerOffset.copy(corner).sub(controls.target);
+                const depth = cornerOffset.dot(viewDirection);
+                const x = Math.abs(cornerOffset.dot(viewRight)) / horizontal;
+                const y = Math.abs(cornerOffset.dot(viewUp)) / vertical;
+                const extent = Math.max(x, y);
+                fitDistance = Math.max(fitDistance, depth + extent / framingInset);
+                closestDistance = Math.max(closestDistance, depth + extent / closestFramingInset);
+            }
+        } else {
+            fitDistance = homeDistance * Math.max(1, (4 / 3) / camera.aspect);
+        }
+
+        controls.minDistance = closestDistance;
+        controls.maxDistance = fitDistance * maximumZoom;
+        const distance = THREE.MathUtils.clamp(zoom * fitDistance, controls.minDistance, controls.maxDistance);
+        camera.position.copy(controls.target).addScaledVector(viewDirection, distance);
+        camera.lookAt(controls.target);
+    }
+
+    function syncResetButton() {
+        if (!reset || container.dataset.synthState !== 'ready') return;
+        const direction = viewDirection.copy(camera.position).sub(controls.target).normalize();
+        reset.hidden = direction.distanceToSquared(homeDirection) < 0.0001 && Math.abs(viewZoom() - 1) < 0.005;
+    }
+
     function resize() {
         const width = container.clientWidth;
         const height = container.clientHeight;
         if (!width || !height) return;
-        const ratio = width / height;
-        const distance = homeDistance * Math.max(1, (4 / 3) / ratio);
-        camera.position.sub(controls.target).multiplyScalar(distance / fitDistance).add(controls.target);
-        fitDistance = distance;
-        controls.minDistance = 0.72 * distance;
-        controls.maxDistance = 2.45 * distance;
-        // Clamp at the closest zoom so even a wheel or pinch from the lowest angle clears the tabletop.
-        controls.maxPolarAngle = Math.acos((tabletopHeight + minimumTableClearance - homeTarget.y) / controls.minDistance);
-        camera.aspect = ratio;
+        let zoom = viewZoom();
+        camera.aspect = width / height;
         camera.updateProjectionMatrix();
         if (!viewPositioned) {
             const saved = readView();
             if (saved) {
-                const [theta, phi, zoom] = saved;
-                const angle = new THREE.Spherical(
-                    THREE.MathUtils.clamp(zoom * distance, controls.minDistance, controls.maxDistance),
+                const [theta, phi, savedZoom] = saved;
+                const angle = new THREE.Spherical(1,
                     THREE.MathUtils.clamp(phi, controls.minPolarAngle, controls.maxPolarAngle),
                     theta,
                 );
                 camera.position.setFromSpherical(angle).add(controls.target);
+                zoom = savedZoom;
             }
         }
+        frameView(zoom);
         controls.update();
+        syncResetButton();
         viewPositioned = true;
         const density = window.devicePixelRatio || 1;
         renderer.setPixelRatio(lite ? Math.min(density, 1, 1024 / width) : Math.min(density, 1.7));
@@ -377,10 +431,11 @@ export function mountSynthViewer(container, assets) {
     }
 
     function resetView() {
-        camera.position.copy(homeDirection).multiplyScalar(fitDistance).add(homeTarget);
         controls.target.copy(homeTarget);
+        camera.position.copy(homeDirection).add(controls.target);
+        frameView(1);
         controls.update();
-        if (reset) reset.hidden = true;
+        syncResetButton();
         draw();
     }
 
@@ -389,7 +444,7 @@ export function mountSynthViewer(container, assets) {
         try {
             localStorage.setItem(viewStorageKey, JSON.stringify([
                 controls.getAzimuthalAngle(), controls.getPolarAngle(),
-                camera.position.distanceTo(controls.target) / fitDistance,
+                viewZoom(),
             ]));
         } catch {
             // The viewer remains available when storage is restricted.
@@ -397,12 +452,8 @@ export function mountSynthViewer(container, assets) {
     }
 
     controls.addEventListener('change', () => {
-        if (reset && container.dataset.synthState === 'ready') reset.hidden = false;
-        const polarAngle = controls.getPolarAngle();
-        lowViewWeight = THREE.MathUtils.smoothstep(polarAngle, lowViewStart, controls.maxPolarAngle);
-        const targetY = THREE.MathUtils.lerp(homeTarget.y, -0.25, lowViewWeight);
-        camera.position.y += targetY - controls.target.y;
-        controls.target.y = targetY;
+        frameView(viewZoom());
+        syncResetButton();
         if (container.dataset.synthState === 'ready' && cameraPass) {
             moving = true;
             clearTimeout(settleTimer);
@@ -415,12 +466,17 @@ export function mountSynthViewer(container, assets) {
         viewSaveTimer = setTimeout(saveView, 100);
         draw();
     });
-    canvas.addEventListener('pointerdown', () => canvas.focus({ preventScroll: true }), { signal });
+    canvas.addEventListener('pointerdown', () => {
+        canvas.setAttribute('data-pointer-focus', '');
+        canvas.focus({ preventScroll: true });
+    }, { signal });
+    canvas.addEventListener('blur', () => canvas.removeAttribute('data-pointer-focus'), { signal });
     canvas.addEventListener('wheel', (event) => {
         if (document.activeElement !== canvas || event.ctrlKey || event.metaKey) event.stopImmediatePropagation();
     }, { capture: true, passive: true, signal });
     canvas.addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
+        canvas.removeAttribute('data-pointer-focus');
         const angle = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
         const step = 0.09;
         switch (event.key) {
@@ -440,7 +496,10 @@ export function mountSynthViewer(container, assets) {
         controls.update();
         draw();
     }, { signal });
-    reset?.addEventListener('click', resetView, { signal });
+    reset?.addEventListener('click', (event) => {
+        resetView();
+        if (event.detail === 0) canvas.focus({ preventScroll: true });
+    }, { signal });
     document.addEventListener('visibilitychange', draw, { signal });
     canvas.addEventListener('webglcontextlost', () => {
         lost = true;

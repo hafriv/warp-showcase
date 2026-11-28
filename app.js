@@ -3,7 +3,7 @@ const stage = document.querySelector("[data-synth-viewer]");
 async function startViewer() {
   try {
     const [{ mountSynthViewer }, { createSynthAssets }] = await Promise.all([
-      import("./model/viewer.js"),
+      import("./model/viewer.js?v=2"),
       import("./model/assets.js")
     ]);
     mountSynthViewer(stage, createSynthAssets(stage));
